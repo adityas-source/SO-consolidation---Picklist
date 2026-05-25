@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Picklist Assignment Panel – Enhanced v2.4 (SO Consolidation)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --dhq-primary: #730fc3;
+            --dhq-primary-hover: #5d0b9e;
+            --dhq-bg: #f0f5f5;
+            --dhq-table-even: #ffffff;
+            --dhq-table-odd: #f1f4f7;
+            --dhq-text-dark: #000000;
+            --dhq-text-muted: #aaaaaa;
+            --dhq-border: #cbd5de;
+            --dhq-error: #ef4444;
+            --dhq-success: #22c55e;
+        }
+        body { background-color: var(--dhq-bg); font-family: 'Roboto', sans-serif; color: var(--dhq-text-dark); }
+
+        .dhq-table th {
+            background-color: var(--dhq-primary); color: #ffffff; font-weight: bold;
+            font-size: 0.875rem; padding: 12px; text-align: left;
+            border-right: 1px solid rgba(255,255,255,0.2); white-space: nowrap;
+        }
+        .dhq-table td {
+            font-size: 0.875rem; padding: 12px;
+            border-bottom: 1px solid var(--dhq-border); border-right: 1px solid var(--dhq-border);
+            white-space: nowrap;
+        }
+        .dhq-table tr:nth-child(even) td { background-color: var(--dhq-table-even); }
+        .dhq-table tr:nth-child(odd) td { background-color: var(--dhq-table-odd); }
+        .dhq-table tr:hover td { background-color: #f2f5f7; }
+
+        .btn-primary { background-color: var(--dhq-primary); color: white; transition: all 0.2s; }
+        .btn-primary:hover:not(:disabled) { background-color: var(--dhq-primary-hover); }
+        .btn-primary:disabled { background-color: var(--dhq-border); cursor: not-allowed; color: var(--dhq-text-muted); }
+
+        /* New badges for Order Remarks */
+        .badge-gwp { background:#fff3e0; color:#c2410c; border:1px solid #fed7aa; font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:4px; white-space:nowrap; }
+        .badge-tester { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:4px; white-space:nowrap; }
+        .badge-select { background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:4px; }
+        .badge-nonselect { background:#f9fafb; color:#4b5563; border:1px solid #e5e7eb; font-size:0.75rem; font-weight:600; padding:2px 8px; border-radius:4px; }
+
+        /* New tag on new columns */
+        .new-tag { background:#dcfce7; color:#166534; font-size:0.55rem; font-weight:700; padding:1px 4px; border-radius:3px; text-transform:uppercase; letter-spacing:0.04em; margin-left:4px; vertical-align:middle; }
+
+        /* Multi-select dropdown */
+        .ms-wrapper { position:relative; }
+        .ms-trigger { border:1px solid var(--dhq-border); border-radius:4px; height:40px; padding:0 10px; font-size:0.875rem; display:flex; align-items:center; cursor:pointer; background:white; user-select:none; gap:6px; }
+        .ms-trigger:hover { border-color: var(--dhq-primary); }
+        .ms-panel { position:absolute; top:calc(100% + 4px); left:0; right:0; background:white; border:1px solid var(--dhq-border); border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,0.1); z-index:200; display:none; max-height:210px; overflow:hidden; flex-direction:column; }
+        .ms-panel.open { display:flex; }
+        .ms-search { padding:8px 10px; border-bottom:1px solid var(--dhq-border); }
+        .ms-search input { width:100%; border:1px solid var(--dhq-border); border-radius:4px; padding:4px 8px; font-size:0.8rem; outline:none; }
+        .ms-options { overflow-y:auto; flex:1; }
+        .ms-opt { display:flex; align-items:center; padding:8px 10px; font-size:0.8rem; cursor:pointer; gap:8px; }
+        .ms-opt:hover { background:#f3f0ff; }
+        .ms-opt.selected { background:#ede9fc; color:var(--dhq-primary); }
+        .ms-opt input[type=checkbox] { width:14px; height:14px; accent-color:var(--dhq-primary); flex-shrink:0; }
+
+        /* Side Drawer */
+        .drawer-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.35); z-index:299; display:none; }
+        .drawer-overlay.open { display:block; }
+        .side-drawer { position:fixed; top:0; right:-440px; height:100%; width:440px; background:white; box-shadow:-4px 0 24px rgba(0,0,0,0.15); transition:right 0.3s ease; z-index:300; overflow-y:auto; }
+        .side-drawer.open { right:0; }
+        .drawer-field { display:flex; flex-direction:column; padding:10px 0; border-bottom:1px solid #f3f4f6; }
+        .drawer-label { font-size:0.65rem; text-transform:uppercase; letter-spacing:0.06em; color:#9ca3af; margin-bottom:3px; }
+        .drawer-value { font-size:0.875rem; color:#111827; font-weight:500; }
+
+        /* Modal */
+        .modal-overlay { background-color:rgba(0,0,0,0.5); backdrop-filter:blur(2px); }
+
+        /* Toast */
+        #toast-container { position:fixed; top:20px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:10px; }
+        .toast { min-width:300px; padding:16px; border-radius:8px; color:white; box-shadow:0 4px 6px rgba(0,0,0,0.1); animation:slideIn 0.3s ease-out forwards; display:flex; justify-content:space-between; align-items:center; }
+        .toast.success { background-color:var(--dhq-success); }
+        .toast.error { background-color:var(--dhq-error); }
+        @keyframes slideIn { from { transform:translateX(100%); opacity:0; } to { transform:translateX(0); opacity:1; } }
+        .loader { border:3px solid #f3f3f3; border-top:3px solid var(--dhq-primary); border-radius:50%; width:20px; height:20px; animation:spin 1s linear infinite; display:inline-block; }
+        @keyframes spin { 0% { transform:rotate(0deg); } 100% { transform:rotate(360deg); } }
+
+        /* Order Type badges (SO Consolidation) — full text used in drawer */
+        .badge-valuated { background:#dcfce7; color:#166534; border:1px solid #bbf7d0; font-size:0.7rem; font-weight:700; padding:2px 8px; border-radius:4px; white-space:nowrap; }
+        .badge-nonvaluated { background:#fef3c7; color:#92400e; border:1px solid #fde68a; font-size:0.7rem; font-weight:700; padding:2px 8px; border-radius:4px; white-space:nowrap; }
+
+        /* Order Type dots — used in the table cell next to Picklist ID (no text) */
+        .dot-v, .dot-nv { display:inline-block; width:8px; height:8px; border-radius:50%; vertical-align:middle; margin-left:6px; cursor:help; }
+        .dot-v { background:#16a34a; box-shadow:0 0 0 2px #dcfce7; }
+        .dot-nv { background:#f59e0b; box-shadow:0 0 0 2px #fef3c7; }
+
+        /* Picklist Ageing pill */
+        .ageing-pill { display:inline-flex; align-items:center; gap:5px; font-variant-numeric:tabular-nums; font-weight:500; font-size:0.8rem; }
+        .ageing-pill .pulse { display:inline-block; width:6px; height:6px; border-radius:50%; background:#22c55e; }
+        .ageing-pill.warn { color:#b45309; }
+        .ageing-pill.warn .pulse { background:#f59e0b; }
+        .ageing-pill.danger { color:#b91c1c; font-weight:600; }
+        .ageing-pill.danger .pulse { background:#ef4444; }
+
+        /* Subtle tier row tinting (Non-Valuated Released sit below Valuated) */
+        tr.tier-nv td { background-color:#fffbf2 !important; }
+        tr.tier-nv:hover td { background-color:#fff4dc !important; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col p-4 relative" onload="initApp()">
+
+    <div id="toast-container"></div>
+
+    <!-- Debug Role Toggle -->
+    <div class="absolute top-2 right-2 bg-white p-2 rounded shadow flex items-center gap-2 border border-gray-300 text-xs z-50">
+        <span class="font-bold text-gray-700">Debug Role:</span>
+        <label class="flex items-center cursor-pointer">
+            <input type="checkbox" id="debug_supervisor_toggle" class="mr-2" onchange="toggleSupervisor(this.checked)">
+            <span id="debug_role_label">is_supervisor = false</span>
+        </label>
+    </div>
+
+    <!-- MAIN SCREEN -->
+    <div id="screen_2" class="w-full max-w-7xl mx-auto bg-white shadow-md rounded border border-[var(--dhq-border)] flex flex-col overflow-hidden">
+
+        <!-- Breadcrumb -->
+        <div class="px-6 py-4 border-b border-[var(--dhq-border)] bg-gray-50">
+            <span class="text-lg font-bold text-gray-800"><i class="fas fa-list-ul mr-2 text-purple-700"></i>DC Picklist</span>
+        </div>
+
+        <!-- Filter Controls -->
+        <div class="p-4 bg-white border-b border-[var(--dhq-border)]">
+            <!-- Row 1: Existing filters -->
+            <div class="grid grid-cols-12 gap-4 items-end mb-3">
+                <!-- Channel -->
+                <div class="col-span-12 md:col-span-2 flex flex-col">
+                    <label class="text-xs font-bold text-gray-700 mb-1">Channel</label>
+                    <select id="ctrl_channel" class="border border-[var(--dhq-border)] rounded h-10 px-2 text-sm focus:outline-none focus:border-purple-600">
+                        <option value="">Filter by Channel</option>
+                    </select>
+                </div>
+
+                <!-- Assigned To -->
+                <div class="col-span-12 md:col-span-2 flex flex-col">
+                    <label class="text-xs font-bold text-gray-700 mb-1">Assigned to</label>
+                    <select id="ctrl_assignedto" class="border border-[var(--dhq-border)] rounded h-10 px-2 text-sm focus:outline-none focus:border-purple-600">
+                        <option value="">Filter by Assignee</option>
+                    </select>
+                </div>
+
+                <!-- Status -->
+                <div class="col-span-12 md:col-span-2 flex flex-col">
+                    <label class="text-xs font-bold text-gray-700 mb-1">Status</label>
+                    <select id="ctrl_status" class="border border-[var(--dhq-border)] rounded h-10 px-2 text-sm focus:outline-none focus:border-purple-600">
+                        <option value="">Filter by Status</option>
+                    </select>
+                </div>
+
+                <!-- NEW: Order Type (SO Consolidation) -->
+                <div class="col-span-12 md:col-span-2 flex flex-col">
+                    <label class="text-xs font-bold text-gray-700 mb-1">Order Type <span class="new-tag">New</span></label>
+                    <select id="ctrl_ordertype" class="border border-[var(--dhq-border)] rounded h-10 px-2 text-sm focus:outline-none focus:border-purple-600">
+                        <option value="">All Order Types</option>
+                        <option value="VALUATED">Valuated</option>
+                        <option value="NON_VALUATED">Non-Valuated (Released)</option>
+                    </select>
+                </div>
+
+                <!-- NEW: Customer Portfolio -->
+                <div class="col-span-12 md:col-span-2 flex flex-col">
+                    <label class="text-xs font-bold text-gray-700 mb-1">Customer Portfolio <span class="new-tag">New</span></label>
+                    <select id="ctrl_portfolio" class="border border-[var(--dhq-border)] rounded h-10 px-2 text-sm focus:outline-none focus:border-purple-600">
+                        <option value="">All Portfolios</option>
+                        <option value="SELECT">Select</option>
+                        <option value="NON_SELECT">Non-Select</option>
+                    </select>
+                </div>
+
+                <!-- NEW: Customer F-Name Multi-Select -->
+                <div class="col-span-12 md:col-span-2 flex flex-col">
+                    <label class="text-xs font-bold text-gray-700 mb-1">Customer F-Name <span class="new-tag">New</span></label>
+                    <div class="ms-wrapper" id="ms_wrapper">
+                        <div class="ms-trigger" id="ms_trigger" onclick="toggleMS()">
+                            <i class="fas fa-search text-gray-400 text-xs flex-shrink-0"></i>
+                            <span id="ms_label" class="text-gray-400 truncate flex-1 text-sm">All F-Names</span>
+                            <i class="fas fa-chevron-down text-gray-400 text-xs flex-shrink-0"></i>
+                        </div>
+                        <div class="ms-panel" id="ms_panel">
+                            <div class="ms-search">
+                                <input type="text" id="ms_search_input" placeholder="Search F-Name…" oninput="renderMSOptions(this.value)">
+                            </div>
+                            <div class="ms-options" id="ms_options"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Search + Filter button -->
+            <div class="grid grid-cols-12 gap-4 items-end">
+                <div class="col-span-12 md:col-span-8 flex flex-col">
+                    <label class="text-xs font-bold text-gray-700 mb-1">Search <span class="new-tag">+Customer</span></label>
+                    <input type="text" id="ctrl_search_id" placeholder="Picklist ID / Order ID / OBD ID / Customer Name" onkeypress="handleSearchEnter(event)" class="border border-[var(--dhq-border)] rounded h-10 px-3 text-sm focus:outline-none focus:border-purple-600 w-full">
+                </div>
+                <div class="col-span-12 md:col-span-2 flex flex-col">
+                    <button id="btn_filter" onclick="executeFilterWorkflow()" class="btn-primary rounded h-10 px-4 font-bold text-sm flex justify-center items-center gap-2">
+                        <span>Filter</span>
+                        <span id="loader_filter" class="loader hidden"></span>
+                    </button>
+                </div>
+                <div class="col-span-12 md:col-span-2 flex flex-col">
+                    <button onclick="clearAllFilters()" class="rounded h-10 px-4 font-bold text-sm flex justify-center items-center gap-2 border border-[var(--dhq-border)] bg-white text-gray-700 hover:bg-gray-50">
+                        <i class="fas fa-times text-xs"></i>
+                        <span>Clear</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="flex-1 overflow-auto bg-gray-50 relative">
+            <table class="w-full dhq-table border-collapse" id="ctrl_table">
+                <thead>
+                    <tr>
+                        <th>Picklist ID</th>
+                        <th>OBD ID</th>
+                        <th>Channel</th>
+                        <th>Customer Name</th>
+                        <th>Portfolio</th>
+                        <th>Sub Type</th>
+                        <th>Item Qty</th>
+                        <th class="text-center">Assign</th>
+                        <th>Picklist Ageing <span class="new-tag">New</span></th>
+                        <th>Assigned Name</th>
+                        <th class="text-center">More Details <span class="new-tag">New</span></th>
+                    </tr>
+                </thead>
+                <tbody id="table_body"></tbody>
+            </table>
+            <div id="table_empty_state" class="hidden p-8 flex flex-col items-center justify-center text-gray-500 w-full">
+                <i class="fas fa-folder-open text-4xl mb-2 text-gray-300"></i>
+                <p class="font-semibold">No Picklist Data Found!</p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div id="table_footer" class="p-3 border-t border-[var(--dhq-border)] bg-white flex justify-between items-center text-sm text-gray-600" style="visibility:hidden;">
+            <span id="table_record_count">Records: 0</span>
+        </div>
+    </div>
+
+    <!-- ASSIGN MODAL -->
+    <div id="modal_overlay" class="fixed inset-0 modal-overlay hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded shadow-xl w-full max-w-md overflow-hidden flex flex-col border border-[var(--dhq-border)]">
+            <div class="p-4 border-b border-[var(--dhq-border)] flex justify-between items-center bg-gray-50">
+                <h4 class="font-extrabold text-lg text-gray-800">Assign Picker</h4>
+                <button onclick="closeModal()" class="text-gray-500 hover:text-red-500 text-xl font-bold transition-colors"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6 flex flex-col gap-4">
+                <div class="flex flex-col">
+                    <label class="text-sm font-bold text-gray-700 mb-1">Assigned to picker <span class="text-red-500">*</span></label>
+                    <select id="ctrl_modal_picker" class="border border-[var(--dhq-border)] rounded h-10 px-2 text-sm focus:outline-none focus:border-purple-600">
+                        <option value="">Click to Select Assignee</option>
+                    </select>
+                </div>
+                <input type="hidden" id="ctrl_modal_picklist_id">
+            </div>
+            <div class="p-4 border-t border-[var(--dhq-border)] bg-gray-50 flex justify-end">
+                <button id="btn_modal_update" onclick="executeAssignWorkflow()" class="btn-primary rounded h-10 px-6 font-bold text-sm">Update</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SIDE DRAWER -->
+    <div class="drawer-overlay" id="drawer_overlay" onclick="closeDrawer()"></div>
+    <div class="side-drawer" id="side_drawer">
+        <div class="sticky top-0 bg-white border-b border-[var(--dhq-border)] px-5 py-4 flex justify-between items-center z-10">
+            <div>
+                <p class="font-bold text-gray-800 text-base">Picklist Details</p>
+                <p class="text-xs text-gray-400 mt-0.5">All fields for selected picklist</p>
+            </div>
+            <button onclick="closeDrawer()" class="text-gray-400 hover:text-red-500 text-xl font-bold transition-colors"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="drawer_body" class="px-5 py-4"></div>
+    </div>
+
+    <script>
+    // ── STATE ───────────────────────────────────────────────────────────────
+    const State = {
+        get_temp_picklist: [],
+        get_picklists: [],
+        get_pickers: [],
+        is_supervisor: "false",
+        ctrl_channel: "", ctrl_assignedto: "", ctrl_status: "",
+        ctrl_portfolio: "", ctrl_fname_selected: [],
+        ctrl_ordertype: "",
+        ctrl_search_id: "",
+        ctrl_modal_picker: "", ctrl_modal_picklist_id: "",
+        current_page: 1, page_limit: 15, page_size_options: [10, 15, 25, 50],
+        get_distinct_data: { distinct_channels: [], distinct_status: [] }
+    };
+
+    // ── MOCK DATA (mirrors real API shape) ──────────────────────────────────
+    // SO Consolidation fields:
+    //   - orderClass: 'VALUATED' | 'NON_VALUATED'  (derived from delivery_type in real API)
+    //   - holdReleasedAt: unix ts when Hold→Ready transition happened (null for Valuated)
+    //   - holdReleaseSource: 'SYSTEM_CRON' | 'MANUAL_PANEL' | null
+    //   - holdReleaseUser: only for MANUAL_PANEL releases
+    //   - deliveryType: e.g. YDOM, YOR, YPWP, YGWP, YTST
+    // NOTE: createTime is the original Hold-creation timestamp — Ageing anchors here, NOT to release time.
+    const MOCK_API = {
+        isSupervisor: false,
+        picklists: [
+            // ── Valuated tier (FIFO) ──
+            { pickListID: 2347570, orderID: "SO-88001", obdId: 201202784, orderType: "Sales Order", orderClass: "VALUATED", deliveryType: "YDOM", channel: "GT", customer: "Sharma Enterprises", customer_f_name: "Sharma Group", customer_portfolio: "SELECT", order_identification: "GWP_WITH_STICKER", itemQty: 20, createTime: 1747780000, status: "READY", assignedTo: null, assignedOn: null, subtype: "Regular", zoneIds: ["1"], holdReleasedAt: null, holdReleaseSource: null },
+            { pickListID: 2347571, orderID: "SO-88002", obdId: 201202785, orderType: "Sales Order", orderClass: "VALUATED", deliveryType: "YOR",  channel: "GT", customer: "Kapoor Stores",      customer_f_name: "Kapoor Group", customer_portfolio: "NON_SELECT", order_identification: "REGULAR", itemQty: 12, createTime: 1747776000, status: "ASSIGNED", assignedTo: { userId: 101, userName: "Ramesh Kumar", email: "ramesh@dc.com" }, assignedOn: 1747780000, subtype: "Regular", zoneIds: ["1","2"], holdReleasedAt: null, holdReleaseSource: null },
+            { pickListID: 2347572, orderID: "SO-88003", obdId: 201202786, orderType: "Sales Order", orderClass: "VALUATED", deliveryType: "YDOM", channel: "GT", customer: "Mehta Retail",       customer_f_name: "Mehta Corp",   customer_portfolio: "NON_SELECT", order_identification: "TESTER_WITH_STICKER", itemQty: 5, createTime: 1747782000, status: "READY", assignedTo: null, assignedOn: null, subtype: "Regular", zoneIds: ["2"], holdReleasedAt: null, holdReleaseSource: null },
+            { pickListID: 2347573, orderID: "SO-88004", obdId: 201202787, orderType: "Sales Order", orderClass: "VALUATED", deliveryType: "YOR",  channel: "MT", customer: "BigMart Delhi",      customer_f_name: null,           customer_portfolio: null,        order_identification: "REGULAR", itemQty: 30, createTime: 1747765000, status: "PICKING", assignedTo: { userId: 102, userName: "Suresh Mehta", email: "suresh@dc.com" }, assignedOn: 1747768000, subtype: "Regular", zoneIds: ["3"], holdReleasedAt: null, holdReleaseSource: null },
+            { pickListID: 2347576, orderID: "SO-88007", obdId: 201202790, orderType: "STO",        orderClass: "VALUATED", deliveryType: "YST",  channel: "STO", customer: "DC-Mumbai",           customer_f_name: null,           customer_portfolio: null,        order_identification: "REGULAR", itemQty: 50, createTime: 1747760000, status: "COMPLETED", assignedTo: { userId: 103, userName: "Aarav Patel", email: "aarav@dc.com" }, assignedOn: 1747762000, subtype: "Regular", zoneIds: ["1","2","3"], holdReleasedAt: null, holdReleaseSource: null },
+
+            // ── Non-Valuated (Released) tier (FIFO by original create time) ──
+            // YPWP = sample/free-with-order; released by Cron because a sibling Valuated SO arrived for the same customer
+            { pickListID: 2347574, orderID: "SO-88005", obdId: 201202788, orderType: "Sales Order", orderClass: "NON_VALUATED", deliveryType: "YPWP", channel: "GT", customer: "Sharma Enterprises", customer_f_name: "Sharma Group", customer_portfolio: "SELECT", order_identification: "GWP_WITHOUT_STICKER", itemQty: 8, createTime: 1747750000, status: "READY", assignedTo: null, assignedOn: null, subtype: "Forward", zoneIds: ["1"], holdReleasedAt: 1747780500, holdReleaseSource: "SYSTEM_CRON" },
+            // YGWP = gift with purchase; released by Sales Person via Manual Panel
+            { pickListID: 2347575, orderID: "SO-88006", obdId: 201202789, orderType: "Sales Order", orderClass: "NON_VALUATED", deliveryType: "YGWP", channel: "GT", customer: "Rao Distributors",   customer_f_name: "Rao Corp",     customer_portfolio: "SELECT", order_identification: "TESTER_WITHOUT_STICKER", itemQty: 4, createTime: 1747755000, status: "READY", assignedTo: null, assignedOn: null, subtype: "Regular", zoneIds: ["2"], holdReleasedAt: 1747772000, holdReleaseSource: "MANUAL_PANEL", holdReleaseUser: "sales.nikhil@purplle.com" },
+            // YTST = tester batch; released by Cron
+            { pickListID: 2347577, orderID: "SO-88008", obdId: 201202791, orderType: "Sales Order", orderClass: "NON_VALUATED", deliveryType: "YTST", channel: "MT", customer: "Kapoor Stores",      customer_f_name: "Kapoor Group", customer_portfolio: "NON_SELECT", order_identification: "TESTER_WITH_STICKER", itemQty: 6, createTime: 1747758000, status: "ASSIGNED", assignedTo: { userId: 104, userName: "Priya Rajan", email: "priya@dc.com" }, assignedOn: 1747774000, subtype: "Regular", zoneIds: ["1"], holdReleasedAt: 1747772500, holdReleaseSource: "SYSTEM_CRON" },
+        ],
+        pickerInformation: [
+            { userId: 101, userName: "Ramesh Kumar", email: "ramesh@dc.com" },
+            { userId: 102, userName: "Suresh Mehta", email: "suresh@dc.com" },
+            { userId: 103, userName: "Aarav Patel", email: "aarav@dc.com" },
+            { userId: 104, userName: "Priya Rajan", email: "priya@dc.com" },
+        ]
+    };
+
+    // ── HELPERS ─────────────────────────────────────────────────────────────
+    function formatUnixTime(ts) {
+        if (ts == null) return '-';
+        const d = new Date(typeof ts === 'number' ? ts * 1000 : ts);
+        if (isNaN(d)) return '-';
+        return d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+    function getAssigneeId(row) { return row.assignedTo ? (row.assignedTo.userId ?? row.assignedTo_userId) : null; }
+    function getAssigneeName(row) { return row.assignedTo ? (row.assignedTo.userName ?? row.assignedTo_userName ?? '-') : '-'; }
+
+    // Order Remarks badge: REGULAR / null = blank (no badge)
+    function orderRemarksBadge(type) {
+        if (!type || type === 'REGULAR') return '';
+        if (type === 'GWP_WITH_STICKER') return '<span class="badge-gwp">GWP – With Sticker</span>';
+        if (type === 'GWP_WITHOUT_STICKER') return '<span class="badge-gwp">GWP – Without Sticker</span>';
+        if (type === 'TESTER_WITH_STICKER') return '<span class="badge-tester">Tester – With Sticker</span>';
+        if (type === 'TESTER_WITHOUT_STICKER') return '<span class="badge-tester">Tester – Without Sticker</span>';
+        return '';
+    }
+    function portfolioBadge(p) {
+        if (p === 'SELECT') return '<span class="badge-select">Select</span>';
+        if (p === 'NON_SELECT') return '<span class="badge-nonselect">Non-Select</span>';
+        return '<span class="text-gray-400 text-xs">—</span>';
+    }
+    function statusBadge(s) {
+        const map = { READY:'bg-blue-100 text-blue-700', ASSIGNED:'bg-indigo-100 text-indigo-700', PICKING:'bg-amber-100 text-amber-700', PICKED:'bg-amber-100 text-amber-700', COMPLETED:'bg-green-100 text-green-700', HOLD:'bg-red-100 text-red-700', CANCELLED:'bg-red-100 text-red-700' };
+        return `<span class="px-2 py-1 rounded text-xs font-bold ${map[s] || 'bg-gray-200 text-gray-700'}">${s || '-'}</span>`;
+    }
+    function orderRemarksLabel(type) {
+        const m = { GWP_WITH_STICKER:'GWP – With Sticker', GWP_WITHOUT_STICKER:'GWP – Without Sticker', TESTER_WITH_STICKER:'Tester – With Sticker', TESTER_WITHOUT_STICKER:'Tester – Without Sticker' };
+        return m[type] || (type && type !== 'REGULAR' ? type : 'Regular');
+    }
+
+    // ── SO CONSOLIDATION HELPERS ───────────────────────────────────────────
+    // Picklist Ageing — anchored to original createTime even after Hold→Ready release
+    function ageingMinutes(createTime) {
+        if (!createTime) return 0;
+        const created = typeof createTime === 'number' ? createTime * 1000 : new Date(createTime).getTime();
+        return Math.max(0, Math.floor((Date.now() - created) / 60000));
+    }
+    function formatAgeing(mins) {
+        if (mins < 60) return mins + 'm';
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        if (h < 24) return h + 'h ' + (m ? m + 'm' : '').trim();
+        const d = Math.floor(h / 24);
+        const hh = h % 24;
+        return d + 'd ' + hh + 'h';
+    }
+    function ageingPill(createTime) {
+        const mins = ageingMinutes(createTime);
+        let cls = '';
+        if (mins > 240) cls = 'danger';
+        else if (mins > 90) cls = 'warn';
+        return `<span class="ageing-pill ${cls}"><span class="pulse"></span>${formatAgeing(mins)}</span>`;
+    }
+    function orderTypeBadge(row) {
+        if (row.orderClass === 'NON_VALUATED') {
+            const src = row.holdReleaseSource === 'MANUAL_PANEL' ? 'Manual' : 'Cron';
+            return `<span class="dot-nv" title="Non-Valuated · delivery_type ${row.deliveryType || '—'} · released via ${src}"></span>`;
+        }
+        return `<span class="dot-v" title="Valuated · delivery_type ${row.deliveryType || '—'}"></span>`;
+    }
+    // Full-text badge used inside the side drawer only (table uses the dot version above)
+    function orderTypeBadgeFull(row) {
+        if (row.orderClass === 'NON_VALUATED') {
+            const src = row.holdReleaseSource === 'MANUAL_PANEL' ? 'Manual' : 'Cron';
+            return `<span class="badge-nonvaluated">Non-Valuated · ${src}</span>`;
+        }
+        return `<span class="badge-valuated">Valuated</span>`;
+    }
+    function orderClassLabel(cls) {
+        return cls === 'NON_VALUATED' ? 'Non-Valuated (Released)' : 'Valuated';
+    }
+
+    // ── INIT ────────────────────────────────────────────────────────────────
+    function initApp() {
+        // Apply two-tier FIFO sort: Valuated by createTime ASC, then Non-Valuated Released by createTime ASC
+        const sorted = sortTwoTierFIFO(MOCK_API.picklists);
+        State.get_temp_picklist = JSON.parse(JSON.stringify(sorted));
+        State.get_picklists = JSON.parse(JSON.stringify(sorted));
+        State.get_pickers = JSON.parse(JSON.stringify(MOCK_API.pickerInformation));
+        State.is_supervisor = MOCK_API.isSupervisor ? "true" : "false";
+        computeDistinctData();
+        renderDropdowns();
+        renderMSOptions('');
+        renderTable();
+        updateFooterVisibility();
+    }
+
+    // Two-tier FIFO sort — Valuated first, then Non-Valuated (Released).
+    // Both tiers sorted by original createTime ASC (FIFO).
+    function sortTwoTierFIFO(list) {
+        const valuated = list.filter(p => p.orderClass !== 'NON_VALUATED').sort((a,b) => (a.createTime||0) - (b.createTime||0));
+        const nonVal   = list.filter(p => p.orderClass === 'NON_VALUATED').sort((a,b) => (a.createTime||0) - (b.createTime||0));
+        return [...valuated, ...nonVal];
+    }
+    function computeDistinctData() {
+        const ch = new Set(), st = new Set();
+        State.get_temp_picklist.forEach(p => { if (p.channel) ch.add(p.channel); if (p.status) st.add(p.status); });
+        State.get_distinct_data = { distinct_channels: [...ch], distinct_status: [...st] };
+    }
+    function renderDropdowns() {
+        const ch = document.getElementById('ctrl_channel');
+        ch.innerHTML = '<option value="">Filter by Channel</option>';
+        State.get_distinct_data.distinct_channels.forEach(c => ch.innerHTML += `<option value="${c}">${c}</option>`);
+
+        const as = document.getElementById('ctrl_assignedto');
+        as.innerHTML = '<option value="">Filter by Assignee</option>';
+        State.get_pickers.forEach(p => as.innerHTML += `<option value="${p.userId}">${p.userName} (${p.email})</option>`);
+
+        const st = document.getElementById('ctrl_status');
+        st.innerHTML = '<option value="">Filter by Status</option>';
+        State.get_distinct_data.distinct_status.forEach(s => st.innerHTML += `<option value="${s}">${s}</option>`);
+
+        const mp = document.getElementById('ctrl_modal_picker');
+        mp.innerHTML = '<option value="">Click to Select Assignee</option>';
+        State.get_pickers.forEach(p => mp.innerHTML += `<option value="${p.userId}">${p.userName} (${p.email})</option>`);
+    }
+
+    // ── MULTI-SELECT F-NAME ─────────────────────────────────────────────────
+    function getDistinctFNames() {
+        return [...new Set(State.get_temp_picklist.map(p => p.customer_f_name).filter(Boolean))].sort();
+    }
+    function toggleMS() {
+        const panel = document.getElementById('ms_panel');
+        panel.classList.toggle('open');
+        if (panel.classList.contains('open')) { document.getElementById('ms_search_input').focus(); renderMSOptions(''); }
+    }
+    function renderMSOptions(q) {
+        const names = getDistinctFNames().filter(n => !q || n.toLowerCase().includes(q.toLowerCase()));
+        const el = document.getElementById('ms_options');
+        el.innerHTML = names.length
+            ? names.map(n => `<div class="ms-opt ${State.ctrl_fname_selected.includes(n)?'selected':''}" onclick="toggleFName('${n}')"><input type="checkbox" ${State.ctrl_fname_selected.includes(n)?'checked':''} onclick="event.stopPropagation()">${n}</div>`).join('')
+            : '<p class="text-xs text-gray-400 p-3">No results</p>';
+    }
+    function toggleFName(name) {
+        const i = State.ctrl_fname_selected.indexOf(name);
+        if (i > -1) State.ctrl_fname_selected.splice(i, 1); else State.ctrl_fname_selected.push(name);
+        renderMSOptions(document.getElementById('ms_search_input').value);
+        const lbl = document.getElementById('ms_label');
+        if (!State.ctrl_fname_selected.length) { lbl.textContent = 'All F-Names'; lbl.classList.add('text-gray-400'); lbl.classList.remove('text-gray-800'); }
+        else { lbl.textContent = State.ctrl_fname_selected.join(', '); lbl.classList.remove('text-gray-400'); lbl.classList.add('text-gray-800'); }
+    }
+    document.addEventListener('click', e => {
+        const w = document.getElementById('ms_wrapper');
+        if (w && !w.contains(e.target)) document.getElementById('ms_panel').classList.remove('open');
+    });
+
+    // ── TABLE RENDER ────────────────────────────────────────────────────────
+    function renderTable() {
+        const tbody = document.getElementById('table_body');
+        const empty = document.getElementById('table_empty_state');
+        tbody.innerHTML = '';
+        if (!State.get_picklists.length) {
+            empty.classList.remove('hidden'); document.getElementById('ctrl_table').classList.add('hidden'); return;
+        }
+        empty.classList.add('hidden'); document.getElementById('ctrl_table').classList.remove('hidden');
+
+        const total = State.get_picklists.length;
+        const totalPages = Math.max(1, Math.ceil(total / State.page_limit));
+        if (State.current_page > totalPages) State.current_page = totalPages;
+        const start = (State.current_page - 1) * State.page_limit;
+        const end = Math.min(start + State.page_limit, total);
+        const pageItems = State.get_picklists.slice(start, end);
+
+        pageItems.forEach(row => {
+            const isAssigned = row.assignedTo && row.assignedTo.userName;
+            const isReady = row.status === 'READY';
+            let actionHtml = '';
+            if (isReady && !isAssigned) {
+                // Only unassigned READY picklists can be assigned. No edit flow.
+                actionHtml = `<button class="btn-primary rounded px-3 py-1 text-xs" onclick="openModal('${row.pickListID}');event.stopPropagation()">Assign</button>`;
+            } else if (isAssigned) {
+                actionHtml = `<span class="text-gray-400 text-xs italic">Assigned</span>`;
+            } else {
+                actionHtml = `<span class="text-gray-400 text-xs italic">Not assignable</span>`;
+            }
+
+            const tr = document.createElement('tr');
+            // tier-2 visual tint for Non-Valuated (Released) rows
+            if (row.orderClass === 'NON_VALUATED') tr.classList.add('tier-nv');
+            tr.innerHTML = `
+                <td>
+                    <span class="font-semibold">${row.pickListID ?? '-'}</span>${orderTypeBadge(row)}
+                </td>
+                <td>${row.obdId ?? '-'}</td>
+                <td>${row.channel || '-'}</td>
+                <td>${row.customer || '-'}</td>
+                <td>${portfolioBadge(row.customer_portfolio)}</td>
+                <td>${row.subtype || '-'}</td>
+                <td>${row.itemQty ?? 0}</td>
+                <td class="text-center">${actionHtml}</td>
+                <td>
+                    <div>${ageingPill(row.createTime)}</div>
+                    <div class="mt-1">${statusBadge(row.status)}</div>
+                </td>
+                <td>${getAssigneeName(row)}</td>
+                <td class="text-center">
+                    <button onclick='openDrawer(${JSON.stringify(row)});event.stopPropagation()' class="text-purple-700 hover:text-purple-900 text-xs font-bold underline underline-offset-2">More</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function updateFooterVisibility() {
+        const footer = document.getElementById('table_footer');
+        const total = State.get_picklists.length;
+        if (total <= 0) { footer.style.visibility = 'hidden'; return; }
+        footer.style.visibility = 'visible';
+        const totalPages = Math.max(1, Math.ceil(total / State.page_limit));
+        if (State.current_page > totalPages) State.current_page = totalPages;
+        const start = (State.current_page - 1) * State.page_limit;
+        const end = Math.min(start + State.page_limit, total);
+        const pageSizeOptions = State.page_size_options.map(n => `<option value="${n}" ${State.page_limit===n?'selected':''}>${n}</option>`).join('');
+        footer.innerHTML = `
+            <div class="flex items-center gap-4">
+                <span id="table_record_count">Records: ${total}</span>
+                <label class="flex items-center gap-2 text-sm">
+                    <span class="text-gray-600">Page size</span>
+                    <select id="ctrl_page_size" class="border border-[var(--dhq-border)] rounded h-8 px-2 text-sm focus:outline-none" onchange="setPageSize(Number(this.value))">${pageSizeOptions}</select>
+                </label>
+            </div>
+            <div>Showing ${start+1} – ${end} of ${total} (Page ${State.current_page} / ${totalPages})</div>
+            <div class="flex gap-2">
+                <button class="px-3 py-1 rounded border text-sm ${State.current_page===1?'opacity-50 cursor-not-allowed':'btn-primary'}" ${State.current_page===1?'disabled':''} onclick="prevPage()">&lt; Prev</button>
+                <button class="px-3 py-1 rounded border text-sm ${State.current_page===totalPages?'opacity-50 cursor-not-allowed':'btn-primary'}" ${State.current_page===totalPages?'disabled':''} onclick="nextPage()">Next &gt;</button>
+            </div>`;
+    }
+    function setPageSize(n) { if (!State.page_size_options.includes(n)) return; State.page_limit=n; State.current_page=1; renderTable(); updateFooterVisibility(); }
+    function prevPage() { if (State.current_page>1) { State.current_page--; renderTable(); updateFooterVisibility(); } }
+    function nextPage() { const tp=Math.max(1,Math.ceil(State.get_picklists.length/State.page_limit)); if (State.current_page<tp) { State.current_page++; renderTable(); updateFooterVisibility(); } }
+
+    // ── FILTER ──────────────────────────────────────────────────────────────
+    function executeFilterWorkflow() {
+        document.getElementById('loader_filter').classList.remove('hidden');
+        State.ctrl_channel = document.getElementById('ctrl_channel').value;
+        State.ctrl_assignedto = document.getElementById('ctrl_assignedto').value;
+        State.ctrl_status = document.getElementById('ctrl_status').value;
+        State.ctrl_portfolio = document.getElementById('ctrl_portfolio').value;
+        State.ctrl_ordertype = document.getElementById('ctrl_ordertype').value;
+
+        setTimeout(() => {
+            const hasFilter = State.ctrl_channel || State.ctrl_assignedto || State.ctrl_status || State.ctrl_portfolio || State.ctrl_ordertype || State.ctrl_fname_selected.length;
+            let filtered = hasFilter
+                ? State.get_temp_picklist.filter(p =>
+                    (!State.ctrl_channel || p.channel === State.ctrl_channel) &&
+                    (!State.ctrl_assignedto || String(getAssigneeId(p)) === String(State.ctrl_assignedto)) &&
+                    (!State.ctrl_status || p.status === State.ctrl_status) &&
+                    (!State.ctrl_portfolio || p.customer_portfolio === State.ctrl_portfolio) &&
+                    (!State.ctrl_ordertype || (p.orderClass || 'VALUATED') === State.ctrl_ordertype) &&
+                    (!State.ctrl_fname_selected.length || State.ctrl_fname_selected.includes(p.customer_f_name))
+                )
+                : [...State.get_temp_picklist];
+
+            // Re-apply two-tier FIFO sort to the filtered list so the order is preserved on any filter
+            State.get_picklists = sortTwoTierFIFO(filtered);
+            State.current_page = 1;
+            const msg = hasFilter ? "Picklist details filtered successfully." : "No filter selected. Picklist data reset successfully.";
+            showToast(hasFilter ? "Success" : "Alert", msg, hasFilter ? "success" : "error");
+            renderTable(); updateFooterVisibility();
+            document.getElementById('loader_filter').classList.add('hidden');
+        }, 300);
+    }
+
+    function clearAllFilters() {
+        document.getElementById('ctrl_channel').value = '';
+        document.getElementById('ctrl_assignedto').value = '';
+        document.getElementById('ctrl_status').value = '';
+        document.getElementById('ctrl_portfolio').value = '';
+        document.getElementById('ctrl_ordertype').value = '';
+        document.getElementById('ctrl_search_id').value = '';
+        State.ctrl_channel = State.ctrl_assignedto = State.ctrl_status = State.ctrl_portfolio = State.ctrl_ordertype = State.ctrl_search_id = '';
+        State.ctrl_fname_selected = [];
+        const lbl = document.getElementById('ms_label');
+        lbl.textContent = 'All F-Names'; lbl.classList.add('text-gray-400'); lbl.classList.remove('text-gray-800');
+        renderMSOptions('');
+        State.get_picklists = [...State.get_temp_picklist];
+        State.current_page = 1;
+        renderTable(); updateFooterVisibility();
+        showToast("Cleared", "All filters reset.", "success");
+    }
+
+    function handleSearchEnter(event) {
+        if (event.key !== "Enter") return;
+        State.ctrl_search_id = document.getElementById('ctrl_search_id').value;
+        const q = State.ctrl_search_id.trim();
+        if (!q) { showToast("Alert!", "Kindly enter Picklist ID / Order ID / OBD ID / Customer Name for search.", "error"); return; }
+
+        // IDs: exact match. Customer Name: case-insensitive substring.
+        const qLower = q.toLowerCase();
+        const filtered = State.get_temp_picklist.filter(p =>
+            String(p.pickListID) === q ||
+            String(p.orderID) === q ||
+            String(p.obdId) === q ||
+            (p.customer && p.customer.toLowerCase().includes(qLower))
+        );
+        // Preserve two-tier FIFO order on search results too
+        State.get_picklists = sortTwoTierFIFO(filtered);
+        State.current_page = 1;
+        renderTable(); updateFooterVisibility();
+        filtered.length
+            ? showToast("Success", `Found ${filtered.length} picklist${filtered.length===1?'':'s'} matching "${q}".`, "success")
+            : showToast("Alert", "No Picklist data found for the given search.", "error");
+    }
+
+    // ── MODAL ───────────────────────────────────────────────────────────────
+    function openModal(pickListID) {
+        State.ctrl_modal_picklist_id = pickListID;
+        document.getElementById('ctrl_modal_picker').value = "";
+        document.getElementById('modal_overlay').classList.remove('hidden');
+        document.getElementById('modal_overlay').classList.add('flex');
+    }
+    function closeModal() { document.getElementById('modal_overlay').classList.add('hidden'); document.getElementById('modal_overlay').classList.remove('flex'); }
+    function executeAssignWorkflow() {
+        State.ctrl_modal_picker = document.getElementById('ctrl_modal_picker').value;
+        if (!State.ctrl_modal_picker) { showToast("Alert", "Kindly select an Assignee.", "error"); return; }
+        const picker = State.get_pickers.find(p => String(p.userId) === String(State.ctrl_modal_picker));
+        const target = State.get_temp_picklist.find(p => p.pickListID == State.ctrl_modal_picklist_id);
+        // Defensive: only assign when picklist is READY and unassigned (matches the button gating)
+        if (!target || target.status !== 'READY' || (target.assignedTo && target.assignedTo.userName)) {
+            showToast("Error", "Only unassigned READY picklists can be assigned.", "error");
+            return;
+        }
+        const active = State.get_temp_picklist.filter(p => String(getAssigneeId(p)) === String(State.ctrl_modal_picker) && (p.status==='ASSIGNED'||p.status==='PICKING')).length;
+        if (active >= 3) { showToast("Error", "Picker has reached maximum active picklist limit.", "error"); return; }
+        [State.get_temp_picklist, State.get_picklists].forEach(list => {
+            const i = list.findIndex(p => p.pickListID == State.ctrl_modal_picklist_id);
+            if (i > -1 && picker) { list[i].assignedTo = picker; list[i].status = "ASSIGNED"; list[i].assignedOn = Date.now()/1000; }
+        });
+        // Keep two-tier FIFO order intact
+        State.get_picklists = sortTwoTierFIFO(State.get_picklists);
+        State.get_temp_picklist = sortTwoTierFIFO(State.get_temp_picklist);
+        showToast("Success", "Picklist assigned successfully", "success");
+        closeModal(); renderTable(); updateFooterVisibility();
+    }
+
+    // ── SIDE DRAWER ─────────────────────────────────────────────────────────
+    function openDrawer(row) {
+        const body = document.getElementById('drawer_body');
+        const remarksHtml = orderRemarksBadge(row.order_identification);
+
+        // SO Consolidation release block — only for Non-Valuated (Released)
+        let releaseSection = '';
+        if (row.orderClass === 'NON_VALUATED') {
+            const srcLabel = row.holdReleaseSource === 'MANUAL_PANEL' ? 'Manual Panel (Sales Person)' : 'System (Cron Extension)';
+            releaseSection = `
+                <div class="mt-4 pt-3 border-t border-gray-200">
+                    <p class="text-xs font-bold uppercase tracking-wider text-purple-700 mb-2">Hold → Ready Release</p>
+                    <div class="grid grid-cols-2 gap-x-4">
+                        ${df('Released At', formatUnixTime(row.holdReleasedAt))}
+                        ${df('Source', srcLabel)}
+                        ${row.holdReleaseUser ? df('Released By', `<span class="font-mono text-xs">${row.holdReleaseUser}</span>`) : ''}
+                        ${df('Delivery Type', `<span class="font-mono">${row.deliveryType || '—'}</span>`)}
+                    </div>
+                </div>`;
+        }
+
+        body.innerHTML = `
+            <p class="text-xs font-bold uppercase tracking-wider text-purple-700 mb-2">Identifiers</p>
+            <div class="grid grid-cols-2 gap-x-4">
+                ${df('Picklist ID', `<span class="font-bold text-purple-700">${row.pickListID}</span>`)}
+                ${df('OBD ID', row.obdId ?? '—')}
+                ${df('Order ID', row.orderID ?? '—')}
+                ${df('Delivery Type', `<span class="font-mono">${row.deliveryType || '—'}</span>`)}
+            </div>
+
+            <p class="text-xs font-bold uppercase tracking-wider text-purple-700 mb-2 mt-4 pt-3 border-t border-gray-200">Order Classification</p>
+            <div class="grid grid-cols-2 gap-x-4">
+                ${df('Order Class', orderTypeBadgeFull(row))}
+                ${df('Order Type', row.orderType || '—')}
+                ${df('Status', statusBadge(row.status))}
+                ${df('Channel', row.channel || '—')}
+                ${df('Sub Type', row.subtype || '—')}
+                ${df('Order Remarks', remarksHtml || '<span class="text-gray-400 text-xs italic">Regular</span>')}
+            </div>
+
+            <p class="text-xs font-bold uppercase tracking-wider text-purple-700 mb-2 mt-4 pt-3 border-t border-gray-200">Customer</p>
+            <div class="grid grid-cols-2 gap-x-4">
+                ${df('Customer Name', row.customer || '—')}
+                ${df('F-Name (Parent)', `<span class="text-blue-700 font-medium">${row.customer_f_name || '—'}</span>`)}
+                ${df('Portfolio', portfolioBadge(row.customer_portfolio))}
+                ${df('Zone IDs', (row.zoneIds || []).join(', ') || '—')}
+            </div>
+
+            <p class="text-xs font-bold uppercase tracking-wider text-purple-700 mb-2 mt-4 pt-3 border-t border-gray-200">Quantities & Timing</p>
+            <div class="grid grid-cols-2 gap-x-4">
+                ${df('Item Qty', row.itemQty ?? 0)}
+                ${df('Picklist Ageing', ageingPill(row.createTime))}
+                ${df('Create Time (Hold-anchored)', formatUnixTime(row.createTime))}
+                ${df('Assigned On', formatUnixTime(row.assignedOn))}
+                ${df('Assigned To', getAssigneeName(row))}
+            </div>
+
+            ${releaseSection}
+        `;
+        document.getElementById('side_drawer').classList.add('open');
+        document.getElementById('drawer_overlay').classList.add('open');
+    }
+    function df(label, val) {
+        return `<div class="drawer-field"><span class="drawer-label">${label}</span><span class="drawer-value">${val}</span></div>`;
+    }
+    function closeDrawer() { document.getElementById('side_drawer').classList.remove('open'); document.getElementById('drawer_overlay').classList.remove('open'); }
+
+    // ── SUPERVISOR TOGGLE ───────────────────────────────────────────────────
+    function toggleSupervisor(checked) {
+        State.is_supervisor = checked ? "true" : "false";
+        document.getElementById('debug_role_label').innerText = `is_supervisor = ${State.is_supervisor}`;
+        renderTable();
+    }
+
+    // ── TOAST ───────────────────────────────────────────────────────────────
+    function showToast(title, message, type) {
+        const c = document.getElementById('toast-container');
+        const t = document.createElement('div');
+        t.className = `toast ${type}`;
+        t.innerHTML = `<div class="flex flex-col"><span class="font-bold text-sm">${title}</span><span class="text-xs opacity-90">${message}</span></div><button onclick="this.parentElement.remove()" class="ml-4 font-bold focus:outline-none">&times;</button>`;
+        c.appendChild(t);
+        setTimeout(() => { if (c.contains(t)) t.remove(); }, 5000);
+    }
+    </script>
+</body>
+</html>
